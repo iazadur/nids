@@ -1,0 +1,82 @@
+========================================================================
+NETWORK INTRUSION DETECTION SYSTEM (NIDS) - DECISION TREE EVALUATION
+========================================================================
+
+1. HYPERPARAMETER TUNING SUMMARY (5-Fold Stratified CV on KDDTrain+)
+------------------------------------------------------------------------
+criterion max_depth  train_f1  cv_f1  cv_accuracy  overfit_gap
+  entropy        15    0.9988 0.9978       0.9980       0.0010
+     gini      None    0.9988 0.9978       0.9979       0.0010
+  entropy      None    0.9989 0.9978       0.9979       0.0011
+     gini        15    0.9987 0.9977       0.9979       0.0009
+  entropy        10    0.9982 0.9975       0.9976       0.0008
+     gini        10    0.9971 0.9966       0.9968       0.0006
+     gini         5    0.9870 0.9864       0.9873       0.0006
+  entropy         5    0.9842 0.9841       0.9853       0.0001
+
+2. SELECTED MODEL CONFIGURATION
+------------------------------------------------------------------------
+- Criterion         : gini
+- Max Depth         : 10 (actual fitted depth: 10)
+- Min Samples Leaf  : 5
+- Number of Leaves  : 104
+- Train Accuracy    : 0.9975
+
+3. TEST SET PERFORMANCE METRICS (KDDTest+, n = 22,544)
+------------------------------------------------------------------------
+- Accuracy          : 0.7857 (78.57%)
+- Precision (Attack): 0.9197 (91.97%)
+- Recall (Attack)   : 0.6832 (68.32%)
+- F1-Score (Attack) : 0.7840 (78.40%)
+- ROC-AUC           : 0.7877
+
+Confusion Matrix Breakdown:
+- True Negatives  (Normal -> Normal) :  8,945
+- False Positives (Normal -> Attack) :    766
+- False Negatives (Attack -> Normal) :  4,065
+- True Positives  (Attack -> Attack) :  8,768
+
+4. FULL CLASSIFICATION REPORT
+------------------------------------------------------------------------
+              precision    recall  f1-score   support
+
+  Normal (0)     0.6875    0.9211    0.7874      9711
+  Attack (1)     0.9197    0.6832    0.7840     12833
+
+    accuracy                         0.7857     22544
+   macro avg     0.8036    0.8022    0.7857     22544
+weighted avg     0.8197    0.7857    0.7855     22544
+
+
+5. ANALYTICAL INTERPRETATION FOR NETWORK INTRUSION DETECTION (NIDS)
+----------------------------------------------------------------
+1. Why Recall Matters Most (False Negatives = 4,065 missed attacks):
+   In a Network Intrusion Detection System, Recall (True Positive Rate = 0.6832)
+   measures the fraction of actual cyberattacks that the model successfully flags.
+   A False Negative (FN) means a malicious connection slips past the detector
+   labeled as "Normal". In real enterprise networks, even a small number of missed
+   intrusions can lead to data exfiltration, ransomware deployment, or lateral
+   movement across internal hosts. Note that NSL-KDD's KDDTest+ contains novel
+   ("zero-day") attack types not seen in KDDTrain+, which is why test Recall is
+   typically much lower than training Recall and represents the primary challenge
+   for signature-like tree models.
+
+2. Why Precision Matters (False Positives = 766 false alarms):
+   Precision (0.9197) measures how trustworthy an intrusion alert is—when
+   the NIDS raises an alarm, how often is it truly an attack? A False Positive (FP)
+   flags legitimate user or service traffic as malicious. High FP rates cause two
+   operational failures: (a) "alert fatigue" for Security Operations Center (SOC)
+   analysts who begin ignoring warnings, and (b) service disruption if the NIDS is
+   connected to an automated Intrusion Prevention System (IPS) that drops packets.
+
+3. Balancing the Trade-off (F1-Score = 0.7840, ROC-AUC = 0.7877):
+   Because both missed attacks (FN) and false alarms (FP) carry high operational
+   costs, F1-Score (the harmonic mean of Precision and Recall) and ROC-AUC are far
+   more informative than raw Accuracy (0.7857). Here, the model achieves very
+   high Precision (91.97%—very few false alarms on normal traffic)
+   while detecting 68.32% of test attacks. In a security-critical
+   deployment, analysts can lower the decision probability threshold below 0.50 or
+   combine the Decision Tree with an ensemble/anomaly detector to boost Recall on
+   novel attack patterns at the cost of a controlled increase in False Positives.
+
+========================================================================
